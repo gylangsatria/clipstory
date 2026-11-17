@@ -57,6 +57,15 @@
   </screenshots>
 
   <releases>
+    <release version="1.6.1" date="2026-11-18">
+      <description>
+        <p>Fix the Auto Start switch reporting the wrong state.</p>
+        <ul>
+          <li>The switch now shows whether autostart is really enabled instead of always appearing off</li>
+          <li>Turning the switch off now removes the autostart entry, as expected</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.6.0" date="2026-10-12">
       <description>
         <p>Background autostart and persistent preferences.</p>

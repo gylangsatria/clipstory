@@ -1,4 +1,4 @@
-project('clipstory', 'vala', version: '1.6.0')
+project('clipstory', 'vala', version: '1.6.1')
 
 gnome = import('gnome')
 

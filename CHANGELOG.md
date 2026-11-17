@@ -1,5 +1,25 @@
 # Changelog / Code Review
 
+## Version 1.6.1
+
+### Bug Fixes
+- **Toggle Auto Start selalu tampak mati setelah restart**: Switch di-set `active = false` hardcoded dan tidak pernah dibaca ulang dari keadaan sebenarnya. Autostart yang masih terpasang (file `~/.config/autostart/com.github.gylangsatria.clipstory.desktop` ada, proses `--headless` jalan) tetap terlihat OFF setiap window dibuka. Sekarang status dibaca dari file autostart saat window dibuat (`is_autostart_enabled()`).
+- **Toggle OFF tidak mencabut autostart**: Handler dulu hanya bereaksi saat switch dinyalakan. Sekarang mematikan switch memanggil `request_background()` tanpa flag `AUTOSTART`, dan backend portal (`xdg-desktop-portal-pantheon`) menghapus file autostart-nya.
+- **Portal menolak request tidak lagi membuat switch "nyangkut"**: Bila portal menolak, switch dikembalikan ke keadaan sebelumnya; guard `autostart_syncing` mencegah handler `notify::active` terpanggil ulang saat itu.
+
+### Technical
+- `MainWindow.app_id` diambil dari `application_id`, dipakai untuk lokasi file autostart (`$XDG_CONFIG_HOME/autostart/<app-id>.desktop`).
+- `request_autostart()` kini menerima `bool enable`; parent window hanya dibuat bila window sudah di-realize (`Xdp.parent_new_gtk()` mewajibkan widget sudah ter-realize).
+- `commandline` portal **tetap** `app_id` + `--headless`: backend elementary memakai `commandline[0]` sebagai nama file autostart (fallback ke app id dari systemd scope), jadi memakai path `.desktop` penuh justru menghasilkan nama file yang tidak pernah dibaca dan toggle tidak bisa dimatikan.
+
+### Rencana — app indicator / system tray (ditunda)
+- Opsi terpilih: `AyatanaAppIndicator3` saat mode `--headless`, plus setting "Show tray icon" (default off) agar tidak melanggar HIG elementary untuk aplikasi latar.
+- Host Pantheon siap: `org.kde.StatusNotifierWatcher` (dimiliki `io.elementary.wingpanel`) aktif dan sudah menampilkan app indicator lain (nm-applet, OHA_NLMCQB), jadi ikon langsung muncul di wingpanel.
+- VAPI belum ada di sistem: generate via `vapigen --library ayatana-appindicator3-0.1 /usr/lib/x86_64-linux-gnu/girepository-1.0/AyatanaAppIndicator3-0.1.typelib`, atau `sudo apt install libayatana-appindicator3-dev`.
+- `Gtk.StatusIcon` ditolak: tidak jalan di sesi Wayland dan tidak punya akses root window di Flatpak.
+- Indicator Wingpanel native tidak dipilih: komponen terpisah (`libwingpanel-dev` + Granite.Plugin) di luar paket aplikasi.
+- Blocker Flatpak: `io.elementary.Platform` 9.1 tidak memuat `libayatana-appindicator3`; runtime 8 belum diverifikasi (tidak terpasang di mesin dev). Perlu modul tambahan di manifest.
+
 ## Version 1.6.0
 
 ### Features

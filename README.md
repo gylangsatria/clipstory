@@ -162,7 +162,7 @@ app menu opens the window of the already running instance.
 
 Possible improvements for future versions:
 
-* Wingpanel indicator integration
+* App indicator / system tray in the background [Planned — see CHANGELOG 1.6.1]
 * Clipboard popup similar to Windows Win+V
 * Image clipboard support
 * Persistent history using SQLite
