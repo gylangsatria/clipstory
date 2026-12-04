@@ -7,7 +7,7 @@
     ],
     "config-opts": [
         "-DENABLE_BINDINGS_MONO=NO",
-        "-DENABLE_BINDINGS_VALA=NO",
+        "-DENABLE_BINDINGS_VALA=YES",
         "-DENABLE_GTKDOC=NO"
     ],
     "modules": [
