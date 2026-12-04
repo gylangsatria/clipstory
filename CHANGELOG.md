@@ -1,5 +1,41 @@
 # Changelog / Code Review
 
+## Version 1.6.1
+
+### Bug Fixes
+- **Toggle Auto Start selalu tampak mati setelah restart**: Switch di-set `active = false` hardcoded dan tidak pernah dibaca ulang dari keadaan sebenarnya. Autostart yang masih terpasang (file `~/.config/autostart/com.github.gylangsatria.clipstory.desktop` ada, proses `--headless` jalan) tetap terlihat OFF setiap window dibuka. Sekarang status dibaca dari file autostart saat window dibuat (`is_autostart_enabled()`).
+- **Toggle OFF tidak mencabut autostart**: Handler dulu hanya bereaksi saat switch dinyalakan. Sekarang mematikan switch memanggil `request_background()` tanpa flag `AUTOSTART`, dan backend portal (`xdg-desktop-portal-pantheon`) menghapus file autostart-nya.
+- **Portal menolak request tidak lagi membuat switch "nyangkut"**: Bila portal menolak, switch dikembalikan ke keadaan sebelumnya; guard `autostart_syncing` mencegah handler `notify::active` terpanggil ulang saat itu.
+
+### Technical
+- `MainWindow.app_id` diambil dari `application_id`, dipakai untuk lokasi file autostart (`$XDG_CONFIG_HOME/autostart/<app-id>.desktop`).
+- `request_autostart()` kini menerima `bool enable`; parent window hanya dibuat bila window sudah di-realize (`Xdp.parent_new_gtk()` mewajibkan widget sudah ter-realize).
+- `commandline` portal **tetap** `app_id` + `--headless`: backend elementary memakai `commandline[0]` sebagai nama file autostart (fallback ke app id dari systemd scope), jadi memakai path `.desktop` penuh justru menghasilkan nama file yang tidak pernah dibaca dan toggle tidak bisa dimatikan.
+
+### App indicator / system tray
+- Diimplementasikan: `AppIndicator.Indicator` (StatusNotifierItem) dibuat saat startup — ikon muncul di wingpanel baik saat window disembunyikan (klik X) maupun saat jalan headless dari autostart. Klik-kiri ikon membuka window; menu tray menyediakan "Open ClipStory" dan "Quit".
+- Ikon panel memakai ikon simbolik `edit-paste-symbolic` (vapi resmi memakai namespace `AppIndicator`). Ikon aplikasi penuh tampil kebesaran di wingpanel; ikon simbolik mengikuti ukuran tema.
+- Build butuh `libayatana-appindicator3-dev` (vapi + pkg-config). Runtime `libayatana-appindicator3-1` sudah ada di host elementary dan `org.kde.StatusNotifierWatcher` (dimiliki `io.elementary.wingpanel`) aktif, jadi ikon langsung muncul di wingpanel.
+- `Gtk.StatusIcon` ditolak: tidak jalan di sesi Wayland dan tidak punya akses root window di Flatpak.
+- Indicator Wingpanel native tidak dipilih: komponen terpisah (`libwingpanel-dev` + Granite.Plugin) di luar paket aplikasi.
+- Blocker Flatpak diselesaikan: `io.elementary.Platform` 9.1 tidak memuat `libayatana-appindicator3`, jadi library di-vendor sebagai modul Flatpak di `shared-modules/libayatana-appindicator/` (menarik intltool, libdbusmenu, ayatana-ido, libayatana-indicator). `libportal`, Granite, Gee, JSON-GLib sudah tersedia di runtime.
+
+## Version 1.6.0
+
+### Features
+- **Autostart headless**: Saat "Auto Start" aktif, aplikasi berjalan di background tanpa memunculkan window setelah login. Opsi `--headless` ditambahkan (`HANDLES_COMMAND_LINE` + override `command_line()`), dan command portal di `request_autostart()` menyertakan `--headless`. Clipboard monitoring tetap jalan karena `hold()` menahan proses hidup. Launch manual dari menu tetap menampilkan window (single-instance re-show).
+- **Persistensi preferensi via GSettings**: `max-items` dan `dark-mode` kini disimpan.
+
+### Bug Fixes
+- **Setting max history selalu balik ke default**: Sebelumnya `_max_items` selalu kembali ke 50 setiap launch. Sekarang dibaca dari GSettings (`max-items`, rentang 10–500). Nilai tersimpan benar-benar di-enforce saat startup.
+- **Dark mode tidak tersimpan**: Pilihan user kini persist (`dark-mode`); bila belum pernah diubah, mengikuti preferensi sistem.
+
+### Technical
+- Schema baru `data/com.github.gylangsatria.clipstory.gschema.xml`, di-install dan di-compile lewat `subdir('data')` + `gnome.compile_schemas()`.
+
+### Catatan upgrade
+- Entry autostart yang sudah terdaftar sebelum update ini masih memakai command lama (tanpa `--headless`). Toggle Auto Start off→on sekali agar entry baru terpasang.
+
 ## Version 1.5.2
 
 ### Bug Fixes

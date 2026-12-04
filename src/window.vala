@@ -5,6 +5,12 @@ public class MainWindow : Gtk.ApplicationWindow {
 
     ClipboardHistory manager;
     
+    // Dipakai untuk lokasi file autostart
+    string app_id;
+    
+    // Cegah handler notify terpanggil lagi saat switch di-reset programatik
+    bool autostart_syncing = false;
+    
     Gtk.SearchEntry search;
     Gtk.ListBox list;
     
@@ -31,6 +37,7 @@ public class MainWindow : Gtk.ApplicationWindow {
             default_height: 500);
         
         this.manager = manager;
+        this.app_id = app.application_id;
         
         // Set role untuk identifikasi window
         this.set_role("clipstory-main");
@@ -70,13 +77,17 @@ public class MainWindow : Gtk.ApplicationWindow {
         dark_mode_switch = new Gtk.Switch();
         dark_mode_switch.valign = Align.CENTER;
         
-        // Cek preferensi sistem untuk dark mode
-        var settings = Gtk.Settings.get_default();
-        bool is_dark = settings.gtk_application_prefer_dark_theme;
+        // Dark mode: ikut pilihan tersimpan; jika belum pernah diubah, ikuti sistem
+        var gtk_settings = Gtk.Settings.get_default();
+        var prefs = new GLib.Settings("com.github.gylangsatria.clipstory");
+        bool is_dark = (prefs.get_user_value("dark-mode") != null)
+            ? prefs.get_boolean("dark-mode")
+            : gtk_settings.gtk_application_prefer_dark_theme;
         dark_mode_switch.active = is_dark;
         apply_dark_mode(is_dark);
         
         dark_mode_switch.notify["active"].connect(() => {
+            prefs.set_boolean("dark-mode", dark_mode_switch.active);
             apply_dark_mode(dark_mode_switch.active);
         });
         
@@ -114,18 +125,24 @@ public class MainWindow : Gtk.ApplicationWindow {
         var autostart_switch = new Gtk.Switch();
         autostart_switch.halign = Align.START;
         autostart_switch.valign = Align.CENTER;
-        autostart_switch.active = false;
         autostart_switch.tooltip_text = "Start ClipStory automatically at login";
         
+        // Switch harus mengikuti keadaan nyata, bukan selalu off
+        autostart_switch.active = is_autostart_enabled();
+        
         autostart_switch.notify["active"].connect(() => {
-            if (autostart_switch.active) {
-                request_autostart.begin((obj, res) => {
-                    bool granted = request_autostart.end(res);
-                    if (!granted) {
-                        autostart_switch.active = false;
-                    }
-                });
+            if (autostart_syncing) {
+                return;
             }
+            request_autostart.begin(autostart_switch.active, (obj, res) => {
+                if (request_autostart.end(res)) {
+                    return;
+                }
+                // Portal menolak — kembalikan switch ke keadaan sebelumnya
+                autostart_syncing = true;
+                autostart_switch.active = !autostart_switch.active;
+                autostart_syncing = false;
+            });
         });
         
         settings_grid.attach(max_items_label, 0, 0, 1, 1);
@@ -207,7 +224,7 @@ public class MainWindow : Gtk.ApplicationWindow {
         
         version_label = new Gtk.Label("");
         version_label.get_style_context().add_class("dim-label");
-        version_label.set_markup("<small>ClipStory v1.5.2</small>");
+        version_label.set_markup("<small>ClipStory v1.6.1</small>");
         
         // Tambahkan link ke repository atau info
         var about_button = new Gtk.Button.with_label("ℹ️");
@@ -252,21 +269,36 @@ public class MainWindow : Gtk.ApplicationWindow {
         refresh_list();
     }
     
-    // Request autostart via xdg-desktop-portal (supports Flatpak)
-    async bool request_autostart() {
+    // Autostart terpasang bila file autostart dari portal ada
+    bool is_autostart_enabled() {
+        var path = Path.build_filename(
+            GLib.Environment.get_user_config_dir(), "autostart", app_id + ".desktop"
+        );
+        return FileUtils.test(path, FileTest.IS_REGULAR);
+    }
+    
+    // Pasang/cabut autostart via xdg-desktop-portal; enable=false mencabutnya
+    async bool request_autostart(bool enable) {
         var portal = new Xdp.Portal();
         
-        Xdp.Parent? parent = Xdp.parent_new_gtk(this);
+        // Window belum tentu sudah di-realize saat switch dipakai
+        Xdp.Parent? parent = null;
+        if (this.get_realized()) {
+            parent = Xdp.parent_new_gtk(this);
+        }
         
         var command = new GenericArray<weak string>();
-        command.add("com.github.gylangsatria.clipstory");
+        command.add(app_id);
+        command.add("--headless");
         
         try {
             return yield portal.request_background(
                 parent,
-                "ClipStory will automatically start when this device turns on and run in the background so your clipboard history is always available.",
+                enable
+                    ? "ClipStory will automatically start when this device turns on and run in the background so your clipboard history is always available."
+                    : "ClipStory will no longer start automatically when this device turns on.",
                 (owned) command,
-                Xdp.BackgroundFlags.AUTOSTART,
+                enable ? Xdp.BackgroundFlags.AUTOSTART : Xdp.BackgroundFlags.NONE,
                 null
             );
         } catch (Error e) {
@@ -279,7 +311,7 @@ public class MainWindow : Gtk.ApplicationWindow {
         var about = new Gtk.AboutDialog();
         about.set_transient_for(this);
         about.set_program_name("ClipStory");
-        about.set_version("1.5.2");
+        about.set_version("1.6.1");
         about.set_comments("A clipboard history manager");
         about.set_copyright("© 2026 Gylang Satria");
         about.set_license_type(Gtk.License.GPL_3_0);
@@ -434,8 +466,7 @@ void apply_dark_mode(bool dark) {
     
     void refresh_list() {
         
-        // Destroy semua child untuk mencegah memory leak
-        // (remove saja tidak cukup — widget tetap di memory)
+        // Destroy child agar tidak bocor (remove saja masih menyimpan widget)
         List<weak Widget> children = list.get_children();
         foreach (Widget child in children) {
             list.remove(child);

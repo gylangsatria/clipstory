@@ -10,11 +10,13 @@ public class ClipboardHistory : Object {
     private string last_text = "";
     private int _max_items = 50;
     private string data_file;
+    private GLib.Settings settings;
 
     public int max_items {
         get { return _max_items; }
         set {
             _max_items = value;
+            settings.set_int("max-items", value);
             trim_history();
             history_changed();
         }
@@ -33,13 +35,16 @@ public class ClipboardHistory : Object {
         clipboard = Clipboard.get(Gdk.SELECTION_CLIPBOARD);
         display = Gdk.Display.get_default();
 
+        // Baca max_items tersimpan; tanpa ini selalu balik ke default 50
+        settings = new GLib.Settings("com.github.gylangsatria.clipstory");
+        _max_items = settings.get_int("max-items");
+
         // Deteksi Wayland — di Wayland owner_change tidak reliabel
         string? session_type = Environment.get_variable("XDG_SESSION_TYPE");
         wayland_detected = (session_type != null && session_type.down() == "wayland");
 
         if (wayland_detected) {
-            // Di Wayland: gunakan pendekatan polling dengan prioritas lebih tinggi
-            // dan penundaan async untuk menghindari race condition clipboard
+            // Wayland: polling prioritas lebih tinggi + delay async untuk hindari race
             message("Wayland detected: using enhanced polling mode");
         } else {
             // X11: owner_change cukup reliable, polling sebagai fallback
@@ -72,9 +77,7 @@ public class ClipboardHistory : Object {
             });
         });
 
-        // Polling: cek clipboard tiap 400ms
-        // Di Wayland: polling adalah mekanisme utama karena owner_change tidak ada
-        // Di X11: polling sebagai fallback untuk aplikasi yang tidak trigger owner_change
+        // Polling tiap 400ms: mekanisme utama di Wayland, fallback di X11
         poll_timer_id = GLib.Timeout.add(400, () => {
             check_clipboard_async();
             return GLib.Source.CONTINUE;
@@ -95,16 +98,12 @@ public class ClipboardHistory : Object {
             wayland_delay_id = 0;
         }
 
-        // Simpan data pending agar tidak hilang bila quit sebelum debounce 500ms
-        // selesai. save_history() membaca state live (history/pinned), aman
-        // dipanggil di setiap saat.
+        // Simpan state pending saat quit; save_history() baca state live jadi aman
         save_history();
     }
 
     void check_clipboard_async() {
-        // Di Wayland: request_text sering return null pada percobaan pertama
-        // karena clipboard content belum tersedia via protocol selection.
-        // Gunakan pendekatan dengan delay bertahap.
+        // Wayland: request_text sering null di awal → retry bertahap
         if (wayland_detected) {
             check_clipboard_wayland(0);
         } else {
@@ -112,10 +111,7 @@ public class ClipboardHistory : Object {
         }
     }
 
-    // Wayland: coba request dengan retry bertahap (0ms, 100ms, 300ms).
-    // Guard wayland_request_in_flight memastikan hanya SATU rantai request
-    // berjalan pada satu waktu — polling tiap 400ms tidak memulai rantai baru
-    // yang tumpang-tindih dengan retry yang masih pending.
+    // Retry bertahap (0/100/300ms); guard agar hanya satu rantai request jalan
     private void check_clipboard_wayland(int attempt) {
         if (attempt > 2) {
             wayland_request_in_flight = false;
@@ -177,10 +173,7 @@ public class ClipboardHistory : Object {
         history_changed();
     }
 
-    // Hapus item non-pinned paling tua jika melebihi batas.
-    // Fallback: bila SEMUA item di-pin, tetap paksa hapus yang paling tua agar
-    // max_items benar-benar dihormati (bukan membiarkan history membengkak
-    // tak terbatas melebihi setting user).
+    // Buang item non-pinned tertua; jika semua di-pin, tetap paksa hormati batas
     private void trim_history() {
         while (history.size > _max_items) {
             bool removed = false;
@@ -202,8 +195,7 @@ public class ClipboardHistory : Object {
     }
 
     public void copy_again(string text) {
-        // Set last_text sebelum mengubah clipboard agar signal owner_change
-        // yang dipicu oleh set_text/store tidak memproses ulang teks yang sama
+        // Set last_text dulu agar signal owner_change tidak memproses ulang
         last_text = text;
         clipboard.set_text(text, -1);
         clipboard.store(); 
@@ -313,8 +305,7 @@ public class ClipboardHistory : Object {
                 }
             }
 
-            // Enforce max_items setelah load — walau user pernah set lebih besar,
-            // gunakan nilai aktif (default 50) saat startup.
+            // Enforce max_items setelah load — pakai nilai tersimpan dari GSettings.
             if (history.size > _max_items) {
                 trim_history();
             }
