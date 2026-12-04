@@ -2,6 +2,9 @@ project('clipstory', 'vala', version: '1.6.1')
 
 gnome = import('gnome')
 
+# vapi lokal untuk libayatana-appindicator (bindings bawaan menarik Dbusmenu-0.4)
+add_project_arguments('--vapidir=' + meson.current_source_dir() / 'vapi', language: 'vala')
+
 gtk = dependency('gtk+-3.0')
 granite = dependency('granite')
 gee = dependency('gee-0.8')
