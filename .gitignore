@@ -42,6 +42,3 @@ deb-package/etc/
 # Project notes
 .data/
 note.md
-
-# AppCenter submission JSON (lives in elementary/appcenter-reviews, kept here as a helper)
-appcenter-reviews/
