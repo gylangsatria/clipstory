@@ -10,6 +10,8 @@ finish-args:
   - --socket=fallback-x11
 
 modules:
+  # libayatana-appindicator tidak ada di io.elementary.Platform; vendored
+  - shared-modules/libayatana-appindicator/libayatana-appindicator-gtk3.json
   - name: clipstory
     buildsystem: meson
     sources:

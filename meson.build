@@ -8,6 +8,7 @@ gee = dependency('gee-0.8')
 json_glib = dependency('json-glib-1.0')
 libportal = dependency('libportal')
 libportal_gtk3 = dependency('libportal-gtk3')
+appindicator = dependency('ayatana-appindicator3-0.1')
 
 app_id = 'com.github.gylangsatria.clipstory'
 
@@ -18,7 +19,7 @@ executable(
         'src/window.vala',
         'src/clipboard-history.vala'
     ],
-    dependencies: [gtk, granite, gee, json_glib, libportal, libportal_gtk3],
+    dependencies: [gtk, granite, gee, json_glib, libportal, libportal_gtk3, appindicator],
     install: true
 )
 

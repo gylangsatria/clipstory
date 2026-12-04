@@ -25,6 +25,7 @@
       <li>Dark mode support</li>
       <li>Configurable history limit, remembered across launches</li>
       <li>Auto-start at login option, running quietly in the background</li>
+      <li>Panel tray icon to reopen the window or quit while running in the background</li>
       <li>Clean and intuitive Granite interface</li>
     </ul>
   </description>
@@ -59,10 +60,10 @@
   <releases>
     <release version="1.6.1" date="2026-11-18">
       <description>
-        <p>Fix the Auto Start switch reporting the wrong state.</p>
+        <p>Panel tray icon and Auto Start fixes.</p>
         <ul>
-          <li>The switch now shows whether autostart is really enabled instead of always appearing off</li>
-          <li>Turning the switch off now removes the autostart entry, as expected</li>
+          <li>A panel tray icon keeps ClipStory reachable while running in the background</li>
+          <li>The Auto Start switch now shows the real state and removes the entry when turned off</li>
         </ul>
       </description>
     </release>

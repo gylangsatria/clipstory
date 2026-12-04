@@ -77,8 +77,7 @@ public class MainWindow : Gtk.ApplicationWindow {
         dark_mode_switch = new Gtk.Switch();
         dark_mode_switch.valign = Align.CENTER;
         
-        // Dark mode: pakai pilihan user yang tersimpan bila ada, jika belum
-        // pernah diubah ikuti preferensi sistem.
+        // Dark mode: ikut pilihan tersimpan; jika belum pernah diubah, ikuti sistem
         var gtk_settings = Gtk.Settings.get_default();
         var prefs = new GLib.Settings("com.github.gylangsatria.clipstory");
         bool is_dark = (prefs.get_user_value("dark-mode") != null)
@@ -467,8 +466,7 @@ void apply_dark_mode(bool dark) {
     
     void refresh_list() {
         
-        // Destroy semua child untuk mencegah memory leak
-        // (remove saja tidak cukup — widget tetap di memory)
+        // Destroy child agar tidak bocor (remove saja masih menyimpan widget)
         List<weak Widget> children = list.get_children();
         foreach (Widget child in children) {
             list.remove(child);

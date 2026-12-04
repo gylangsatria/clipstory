@@ -12,13 +12,13 @@
 - `request_autostart()` kini menerima `bool enable`; parent window hanya dibuat bila window sudah di-realize (`Xdp.parent_new_gtk()` mewajibkan widget sudah ter-realize).
 - `commandline` portal **tetap** `app_id` + `--headless`: backend elementary memakai `commandline[0]` sebagai nama file autostart (fallback ke app id dari systemd scope), jadi memakai path `.desktop` penuh justru menghasilkan nama file yang tidak pernah dibaca dan toggle tidak bisa dimatikan.
 
-### Rencana — app indicator / system tray (ditunda)
-- Opsi terpilih: `AyatanaAppIndicator3` saat mode `--headless`, plus setting "Show tray icon" (default off) agar tidak melanggar HIG elementary untuk aplikasi latar.
-- Host Pantheon siap: `org.kde.StatusNotifierWatcher` (dimiliki `io.elementary.wingpanel`) aktif dan sudah menampilkan app indicator lain (nm-applet, OHA_NLMCQB), jadi ikon langsung muncul di wingpanel.
-- VAPI belum ada di sistem: generate via `vapigen --library ayatana-appindicator3-0.1 /usr/lib/x86_64-linux-gnu/girepository-1.0/AyatanaAppIndicator3-0.1.typelib`, atau `sudo apt install libayatana-appindicator3-dev`.
+### App indicator / system tray
+- Diimplementasikan: `AppIndicator.Indicator` (StatusNotifierItem) dibuat saat startup — ikon muncul di wingpanel baik saat window disembunyikan (klik X) maupun saat jalan headless dari autostart. Klik-kiri ikon membuka window; menu tray menyediakan "Open ClipStory" dan "Quit".
+- Ikon panel memakai ikon simbolik `edit-paste-symbolic` (vapi resmi memakai namespace `AppIndicator`). Ikon aplikasi penuh tampil kebesaran di wingpanel; ikon simbolik mengikuti ukuran tema.
+- Build butuh `libayatana-appindicator3-dev` (vapi + pkg-config). Runtime `libayatana-appindicator3-1` sudah ada di host elementary dan `org.kde.StatusNotifierWatcher` (dimiliki `io.elementary.wingpanel`) aktif, jadi ikon langsung muncul di wingpanel.
 - `Gtk.StatusIcon` ditolak: tidak jalan di sesi Wayland dan tidak punya akses root window di Flatpak.
 - Indicator Wingpanel native tidak dipilih: komponen terpisah (`libwingpanel-dev` + Granite.Plugin) di luar paket aplikasi.
-- Blocker Flatpak: `io.elementary.Platform` 9.1 tidak memuat `libayatana-appindicator3`; runtime 8 belum diverifikasi (tidak terpasang di mesin dev). Perlu modul tambahan di manifest.
+- Blocker Flatpak diselesaikan: `io.elementary.Platform` 9.1 tidak memuat `libayatana-appindicator3`, jadi library di-vendor sebagai modul Flatpak di `shared-modules/libayatana-appindicator/` (menarik intltool, libdbusmenu, ayatana-ido, libayatana-indicator). `libportal`, Granite, Gee, JSON-GLib sudah tersedia di runtime.
 
 ## Version 1.6.0
 
