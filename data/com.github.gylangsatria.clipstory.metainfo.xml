@@ -76,6 +76,9 @@
           <li>Re-launching the app reopens the window even while running in the background</li>
         </ul>
       </description>
+      <issues>
+        <issue url="https://github.com/gylangsatria/clipstory/issues/2">Feature request: when starting up automatically, start without a window</issue>
+      </issues>
     </release>
     <release version="1.5.2" date="2026-08-29">
       <description>

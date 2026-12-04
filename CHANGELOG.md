@@ -23,7 +23,7 @@
 ## Version 1.6.0
 
 ### Features
-- **Autostart headless**: Saat "Auto Start" aktif, aplikasi berjalan di background tanpa memunculkan window setelah login. Opsi `--headless` ditambahkan (`HANDLES_COMMAND_LINE` + override `command_line()`), dan command portal di `request_autostart()` menyertakan `--headless`. Clipboard monitoring tetap jalan karena `hold()` menahan proses hidup. Launch manual dari menu tetap menampilkan window (single-instance re-show).
+- **Autostart headless**: Saat "Auto Start" aktif, aplikasi berjalan di background tanpa memunculkan window setelah login. Opsi `--headless` ditambahkan (`HANDLES_COMMAND_LINE` + override `command_line()`), dan command portal di `request_autostart()` menyertakan `--headless`. Clipboard monitoring tetap jalan karena `hold()` menahan proses hidup. Launch manual dari menu tetap menampilkan window (single-instance re-show). ([#2](https://github.com/gylangsatria/clipstory/issues/2))
 - **Persistensi preferensi via GSettings**: `max-items` dan `dark-mode` kini disimpan.
 
 ### Bug Fixes
